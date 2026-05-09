@@ -1,3 +1,6 @@
+claude code 연습을 위한 프로젝트입니다.
+민감한 내용이 포함되어 있을 경우 choemingyu47@gmail.com으로 메일 부탁드립니다.
+
 # plsql-vcs
 
 Oracle PL/SQL 소스 객체를 버전 관리하는 웹 애플리케이션입니다.

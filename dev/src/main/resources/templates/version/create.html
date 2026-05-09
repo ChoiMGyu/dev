@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('버전 생성')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-2 sidebar"><div th:replace="~{fragments/layout :: sidebar('sources')}"></div></div>
+        <div class="col-md-10 content-area">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <div class="d-flex align-items-center gap-2 mb-3">
+                <a th:href="@{/versions/source/{id}(id=${source.id})}"
+                   class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left"></i></a>
+                <h4 class="mb-0">
+                    <i class="bi bi-plus-circle me-2"></i>새 버전 생성
+                    <span class="text-muted small ms-2"
+                          th:text="${source.schemaName} + '.' + ${source.objectName} + ' (' + ${source.objectType} + ')'"></span>
+                </h4>
+            </div>
+
+            <div class="row g-3">
+                <div class="col-md-5">
+                    <div class="card">
+                        <div class="card-header fw-semibold">버전 정보 입력</div>
+                        <div class="card-body">
+                            <form th:action="@{/versions}" method="post">
+                                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                                <input type="hidden" name="sourceObjectId" th:value="${source.id}"/>
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold">커밋 메시지 *</label>
+                                    <textarea name="commitMessage" class="form-control" rows="3"
+                                              placeholder="변경 내용을 설명하세요" required maxlength="500"></textarea>
+                                </div>
+                                <div class="alert alert-info small">
+                                    <i class="bi bi-info-circle me-1"></i>
+                                    저장 시 Oracle에서 현재 소스를 자동으로 가져와 스냅샷을 저장합니다.
+                                </div>
+                                <div class="d-flex gap-2">
+                                    <button type="submit" class="btn btn-success">
+                                        <i class="bi bi-cloud-upload me-1"></i>버전 저장
+                                    </button>
+                                    <a th:href="@{/versions/source/{id}(id=${source.id})}"
+                                       class="btn btn-outline-secondary">취소</a>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-7">
+                    <div class="card">
+                        <div class="card-header fw-semibold">
+                            <i class="bi bi-code-slash me-2"></i>현재 Oracle 소스 미리보기
+                        </div>
+                        <div class="card-body p-0">
+                            <div class="code-block m-0" style="border-radius:0 0 8px 8px;"
+                                 th:text="${currentSource}"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

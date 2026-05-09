@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('버전 이력')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-2 sidebar"><div th:replace="~{fragments/layout :: sidebar('sources')}"></div></div>
+        <div class="col-md-10 content-area">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <div class="d-flex align-items-center gap-2 mb-3">
+                <a href="/sources" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left"></i></a>
+                <div>
+                    <h4 class="mb-0">
+                        <span class="badge bg-secondary me-2" th:text="${source.objectType}"></span>
+                        <span th:text="${source.objectName}"></span>
+                        <small class="text-muted ms-2" th:text="${source.schemaName}"></small>
+                    </h4>
+                    <small class="text-muted">버전 이력</small>
+                </div>
+                <div class="ms-auto d-flex gap-2">
+                    <a th:href="@{/diff(sourceId=${source.id})}" class="btn btn-outline-info btn-sm">
+                        <i class="bi bi-file-diff me-1"></i>버전 비교
+                    </a>
+                    <a th:href="@{/versions/new(sourceId=${source.id})}"
+                       class="btn btn-success btn-sm"
+                       >
+                        <i class="bi bi-plus-circle me-1"></i>새 버전 생성
+                    </a>
+                </div>
+            </div>
+
+            <div th:if="${#lists.isEmpty(versions)}" class="alert alert-info">
+                아직 저장된 버전이 없습니다. 버전을 생성하세요.
+            </div>
+
+            <div class="card" th:unless="${#lists.isEmpty(versions)}">
+                <div class="card-body p-0">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>버전</th>
+                                <th>커밋 메시지</th>
+                                <th>생성일시</th>
+                                <th>작업</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="v, stat : ${versions}">
+                                <td>
+                                    <span class="badge bg-primary fs-6" th:text="'v' + ${v.versionNumber}"></span>
+                                    <span th:if="${stat.index == 0}" class="badge bg-success ms-1">최신</span>
+                                </td>
+                                <td th:text="${v.commitMessage}"></td>
+                                <td class="text-muted small"
+                                    th:text="${#temporals.format(v.createdAt,'yyyy-MM-dd HH:mm:ss')}"></td>
+                                <td>
+                                    <div class="d-flex gap-1">
+                                        <a th:href="@{/versions/{id}(id=${v.id})}"
+                                           class="btn btn-sm btn-outline-secondary">
+                                            <i class="bi bi-eye"></i> 보기
+                                        </a>
+                                        <a th:href="@{/diff(sourceId=${source.id},to=${v.id})}"
+                                           class="btn btn-sm btn-outline-info">
+                                            <i class="bi bi-file-diff"></i> Diff
+                                        </a>
+                                        <a th:href="@{/export/{id}(id=${v.id})}"
+                                           class="btn btn-sm btn-outline-dark">
+                                            <i class="bi bi-download"></i> SQL
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

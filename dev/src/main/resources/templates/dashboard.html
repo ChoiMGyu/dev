@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('대시보드')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-2 sidebar">
+            <div th:replace="~{fragments/layout :: sidebar('dashboard')}"></div>
+        </div>
+        <div class="col-md-10 content-area">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h4 class="mb-0"><i class="bi bi-speedometer2 me-2"></i>대시보드</h4>
+            </div>
+
+            <!-- 통계 카드 -->
+            <div class="row g-3 mb-4">
+                <div class="col-md-4">
+                    <div class="card stat-card border-primary">
+                        <div class="card-body d-flex align-items-center gap-3">
+                            <i class="bi bi-archive-fill text-primary" style="font-size:2rem;"></i>
+                            <div>
+                                <div class="fs-2 fw-bold" th:text="${totalSources}">0</div>
+                                <div class="text-muted">형상관리 등록 객체</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card stat-card border-success">
+                        <div class="card-body d-flex align-items-center gap-3">
+                            <i class="bi bi-clock-history text-success" style="font-size:2rem;"></i>
+                            <div>
+                                <div class="fs-2 fw-bold" th:text="${totalVersions}">0</div>
+                                <div class="text-muted">총 저장 버전 수</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4" th:if="${currentUser != null and currentUser.role.name() == 'ADMIN'}">
+                    <div class="card stat-card border-warning">
+                        <div class="card-body d-flex align-items-center gap-3">
+                            <i class="bi bi-people-fill text-warning" style="font-size:2rem;"></i>
+                            <div>
+                                <div class="fs-2 fw-bold" th:text="${totalUsers}">0</div>
+                                <div class="text-muted">등록 사용자 수</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-3">
+                <!-- 최근 버전 활동 -->
+                <div class="col-md-7">
+                    <div class="card">
+                        <div class="card-header fw-semibold">
+                            <i class="bi bi-clock-history me-2"></i>최근 버전 활동
+                        </div>
+                        <div class="card-body p-0">
+                            <div th:if="${#lists.isEmpty(recentVersions)}" class="p-3 text-muted text-center">
+                                아직 버전이 없습니다.
+                            </div>
+                            <table th:unless="${#lists.isEmpty(recentVersions)}" class="table table-hover mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>객체</th><th>버전</th><th>커밋 메시지</th><th>생성일시</th><th></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="v : ${recentVersions}">
+                                        <td>
+                                            <th:block th:each="s : ${sources}">
+                                                <th:block th:if="${s.id == v.sourceObjectId}">
+                                                    <span class="badge bg-secondary" th:text="${s.objectType}"></span>
+                                                    <strong th:text="${s.objectName}"></strong>
+                                                </th:block>
+                                            </th:block>
+                                        </td>
+                                        <td><span class="badge bg-primary" th:text="'v' + ${v.versionNumber}"></span></td>
+                                        <td class="text-truncate" style="max-width:160px;" th:text="${v.commitMessage}"></td>
+                                        <td class="small text-muted"
+                                            th:text="${#temporals.format(v.createdAt,'MM/dd HH:mm')}"></td>
+                                        <td>
+                                            <a th:href="@{/versions/{id}(id=${v.id})}"
+                                               class="btn btn-sm btn-outline-secondary">보기</a>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 빠른 이동 -->
+                <div class="col-md-5">
+                    <div class="card">
+                        <div class="card-header fw-semibold">
+                            <i class="bi bi-lightning-fill me-2"></i>빠른 이동
+                        </div>
+                        <div class="card-body d-grid gap-2">
+                            <a href="/sources/oracle" class="btn btn-outline-primary">
+                                <i class="bi bi-database me-2"></i>Oracle 객체 탐색
+                            </a>
+                            <a href="/sources" class="btn btn-outline-secondary">
+                                <i class="bi bi-archive me-2"></i>형상관리 객체 목록
+                            </a>
+                            <a href="/diff" class="btn btn-outline-success">
+                                <i class="bi bi-file-diff me-2"></i>버전 비교 (Diff)
+                            </a>
+                            <a href="/users" class="btn btn-outline-warning"
+                               th:if="${currentUser != null and currentUser.role.name() == 'ADMIN'}">
+                                <i class="bi bi-people me-2"></i>사용자 관리
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

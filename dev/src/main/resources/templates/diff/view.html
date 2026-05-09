@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('버전 비교')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-2 sidebar"><div th:replace="~{fragments/layout :: sidebar('diff')}"></div></div>
+        <div class="col-md-10 content-area">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <h4 class="mb-3"><i class="bi bi-file-diff me-2"></i>버전 비교 (Diff)</h4>
+
+            <!-- Step 1: 객체 선택 (독립 form) -->
+            <div class="card mb-3">
+                <div class="card-body">
+                    <div class="row g-2 align-items-end">
+                        <!-- 객체 선택 드롭다운 — 단독 GET 요청 -->
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold small">
+                                <span class="badge bg-secondary me-1">1</span>형상관리 객체 선택
+                            </label>
+                            <select id="sourceSelect" class="form-select">
+                                <option value="">객체 선택...</option>
+                                <option th:each="src : ${sources}"
+                                        th:value="${src.id}"
+                                        th:text="${src.schemaName} + '.' + ${src.objectName} + ' (' + ${src.objectType} + ')'"
+                                        th:selected="${source != null and src.id == source.id}">
+                                </option>
+                            </select>
+                        </div>
+
+                        <!-- Step 2: 버전 선택 + 비교 버튼 — sourceId를 hidden으로 유지 -->
+                        <th:block th:if="${versions != null and not #lists.isEmpty(versions)}">
+                            <div class="col-md-3">
+                                <label class="form-label fw-semibold small">
+                                    <span class="badge bg-secondary me-1">2</span>기준 버전 (From)
+                                </label>
+                                <select id="fromSelect" class="form-select">
+                                    <option th:each="v : ${versions}"
+                                            th:value="${v.id}"
+                                            th:text="'v' + ${v.versionNumber} + ' — ' + ${v.commitMessage}"
+                                            th:selected="${v.id == selectedFrom}">
+                                    </option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-semibold small">
+                                    <span class="badge bg-secondary me-1">3</span>비교 버전 (To)
+                                </label>
+                                <select id="toSelect" class="form-select">
+                                    <option th:each="v : ${versions}"
+                                            th:value="${v.id}"
+                                            th:text="'v' + ${v.versionNumber} + ' — ' + ${v.commitMessage}"
+                                            th:selected="${v.id == selectedTo}">
+                                    </option>
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <button type="button" class="btn btn-primary w-100" onclick="submitDiff()">
+                                    <i class="bi bi-file-diff me-1"></i>비교
+                                </button>
+                            </div>
+                        </th:block>
+
+                        <!-- 객체는 선택됐으나 버전 없음 -->
+                        <div class="col-md-8"
+                             th:if="${source != null and (versions == null or #lists.isEmpty(versions))}">
+                            <div class="alert alert-warning mb-0 py-2">
+                                <i class="bi bi-exclamation-triangle me-1"></i>
+                                버전이 없습니다.
+                                <a th:href="@{/versions/new(sourceId=${source.id})}">버전 생성하기</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Diff 결과 -->
+            <div th:if="${diffResult != null}">
+                <!-- 요약 배지 -->
+                <div class="d-flex flex-wrap gap-2 mb-3 align-items-center">
+                    <div class="fw-bold">
+                        <span class="badge bg-secondary me-1" th:text="${diffResult.objectType}"></span>
+                        <span th:text="${diffResult.objectName}"></span>
+                    </div>
+                    <span class="badge bg-primary fs-6"
+                          th:text="'v' + ${fromVersion.versionNumber} + '  →  v' + ${toVersion.versionNumber}">
+                    </span>
+                    <span class="badge bg-success" th:text="'+' + ${diffResult.addedCount} + ' 줄 추가'"></span>
+                    <span class="badge bg-danger"   th:text="'-' + ${diffResult.removedCount} + ' 줄 삭제'"></span>
+                    <span class="badge bg-secondary" th:text="${diffResult.unchangedCount} + ' 줄 유지'"></span>
+                    <a th:href="@{/export/{id}(id=${toVersion.id})}"
+                       class="btn btn-sm btn-outline-dark ms-auto">
+                        <i class="bi bi-download me-1"></i>v<span th:text="${toVersion.versionNumber}"></span> SQL 내보내기
+                    </a>
+                </div>
+
+                <!-- Diff 테이블 -->
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between fw-semibold small">
+                        <span class="text-danger">
+                            <i class="bi bi-dash-circle me-1"></i>From: v<span th:text="${fromVersion.versionNumber}"></span>
+                            — <span th:text="${fromVersion.commitMessage}"></span>
+                        </span>
+                        <span class="text-success">
+                            <i class="bi bi-plus-circle me-1"></i>To: v<span th:text="${toVersion.versionNumber}"></span>
+                            — <span th:text="${toVersion.commitMessage}"></span>
+                        </span>
+                    </div>
+                    <div class="card-body p-0" style="overflow-x:auto; max-height:620px; overflow-y:auto;">
+                        <table class="diff-table w-100">
+                            <tbody>
+                                <tr th:if="${#lists.isEmpty(diffResult.lines)}">
+                                    <td class="p-4 text-muted text-center">
+                                        <i class="bi bi-check-circle text-success me-2"></i>두 버전의 소스가 동일합니다.
+                                    </td>
+                                </tr>
+                                <tr th:each="line : ${diffResult.lines}"
+                                    th:class="${line.type.name() == 'ADDED'}   ? 'diff-added' :
+                                              (${line.type.name() == 'REMOVED'} ? 'diff-removed' : 'diff-unchanged')">
+                                    <td class="diff-line-num px-2 text-nowrap" style="width:50px;">
+                                        <span th:if="${line.type.name() == 'ADDED'}"   class="fw-bold">+</span>
+                                        <span th:if="${line.type.name() == 'REMOVED'}" class="fw-bold">-</span>
+                                        <span th:if="${line.type.name() == 'UNCHANGED'}"
+                                              th:text="${line.lineNumber}" class="opacity-50"></span>
+                                    </td>
+                                    <td class="ps-3" th:text="${line.content}"></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 아직 아무것도 선택 안 됨 -->
+            <div th:if="${source == null}" class="text-center text-muted mt-5 py-5">
+                <i class="bi bi-file-diff" style="font-size:3rem; opacity:0.3;"></i>
+                <p class="mt-3">위에서 형상관리 객체를 선택하면<br/>버전 비교 화면이 표시됩니다.</p>
+            </div>
+        </div>
+    </div>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script th:inline="javascript">
+    // 현재 선택된 sourceId (서버에서 전달)
+    const currentSourceId = /*[[${source != null ? source.id : null}]]*/ null;
+
+    // 객체 선택 드롭다운 변경 → 해당 sourceId로 이동
+    document.getElementById('sourceSelect').addEventListener('change', function () {
+        const val = this.value;
+        if (val) {
+            window.location.href = '/diff?sourceId=' + val;
+        } else {
+            window.location.href = '/diff';
+        }
+    });
+
+    // 비교 버튼 클릭 → from, to, sourceId를 URL 파라미터로 조합
+    function submitDiff() {
+        const sourceId = currentSourceId;
+        const from = document.getElementById('fromSelect')?.value;
+        const to   = document.getElementById('toSelect')?.value;
+
+        if (!sourceId || !from || !to) {
+            alert('객체와 버전을 모두 선택해 주세요.');
+            return;
+        }
+        if (from === to) {
+            alert('From과 To는 서로 다른 버전이어야 합니다.');
+            return;
+        }
+
+        window.location.href = '/diff?sourceId=' + sourceId + '&from=' + from + '&to=' + to;
+    }
+</script>
+</body>
+</html>

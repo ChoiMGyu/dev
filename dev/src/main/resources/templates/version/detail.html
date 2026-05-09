@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('버전 상세')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-2 sidebar"><div th:replace="~{fragments/layout :: sidebar('sources')}"></div></div>
+        <div class="col-md-10 content-area">
+
+            <div class="d-flex align-items-center gap-2 mb-3">
+                <a th:href="@{/versions/source/{id}(id=${source.id})}"
+                   class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left"></i></a>
+                <div>
+                    <h4 class="mb-0">
+                        <span class="badge bg-secondary me-1" th:text="${source.objectType}"></span>
+                        <span th:text="${source.objectName}"></span>
+                        <span class="badge bg-primary ms-2" th:text="'v' + ${version.versionNumber}"></span>
+                    </h4>
+                    <small class="text-muted" th:text="${source.schemaName} + ' / ' +
+                        ${#temporals.format(version.createdAt,'yyyy-MM-dd HH:mm:ss')}"></small>
+                </div>
+                <div class="ms-auto d-flex gap-2">
+                    <a th:href="@{/export/{id}(id=${version.id})}"
+                       class="btn btn-outline-dark btn-sm">
+                        <i class="bi bi-download me-1"></i>SQL 다운로드
+                    </a>
+                </div>
+            </div>
+
+            <!-- 버전 메타정보 -->
+            <div class="card mb-3">
+                <div class="card-body d-flex gap-4">
+                    <div><span class="text-muted small">커밋 메시지</span><br/>
+                        <strong th:text="${version.commitMessage ?: '(없음)'}"></strong></div>
+                    <div><span class="text-muted small">생성일시</span><br/>
+                        <strong th:text="${#temporals.format(version.createdAt,'yyyy-MM-dd HH:mm:ss')}"></strong></div>
+                    <div><span class="text-muted small">버전</span><br/>
+                        <span class="badge bg-primary fs-6" th:text="'v' + ${version.versionNumber}"></span></div>
+                </div>
+            </div>
+
+            <!-- 소스 코드 -->
+            <div class="card">
+                <div class="card-header fw-semibold">
+                    <i class="bi bi-code-slash me-2"></i>소스 코드
+                    <span class="text-muted small ms-2">(소스 스냅샷)</span>
+                </div>
+                <div class="card-body p-0">
+                    <div class="code-block m-0" style="border-radius:0 0 8px 8px;"
+                         th:text="${version.sourceContent}"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

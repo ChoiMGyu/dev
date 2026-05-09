@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('형상관리 객체')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-2 sidebar"><div th:replace="~{fragments/layout :: sidebar('sources')}"></div></div>
+        <div class="col-md-10 content-area">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h4 class="mb-0"><i class="bi bi-archive me-2"></i>형상관리 등록 객체</h4>
+                <a href="/sources/oracle" class="btn btn-outline-primary">
+                    <i class="bi bi-database me-1"></i>Oracle 객체에서 추가 등록
+                </a>
+            </div>
+
+            <div th:if="${#lists.isEmpty(sources)}" class="alert alert-info">
+                아직 등록된 형상관리 객체가 없습니다.
+                <a href="/sources/oracle">Oracle 객체 탐색</a>에서 등록하세요.
+            </div>
+
+            <div class="card" th:unless="${#lists.isEmpty(sources)}">
+                <div class="card-body p-0">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>유형</th>
+                                <th>객체명</th>
+                                <th>스키마</th>
+                                <th>등록일시</th>
+                                <th>버전 수</th>
+                                <th>작업</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="src : ${sources}">
+                                <td>
+                                    <span class="badge bg-secondary" th:text="${src.objectType}"></span>
+                                </td>
+                                <td><strong th:text="${src.objectName}"></strong></td>
+                                <td th:text="${src.schemaName}"></td>
+                                <td class="small text-muted"
+                                    th:text="${#temporals.format(src.registeredAt,'yyyy-MM-dd HH:mm')}"></td>
+                                <td>
+                                    <a th:href="@{/versions/source/{id}(id=${src.id})}"
+                                       class="badge bg-primary text-decoration-none">버전 이력 보기</a>
+                                </td>
+                                <td>
+                                    <div class="d-flex gap-1">
+                                        <a th:href="@{/versions/source/{id}(id=${src.id})}"
+                                           class="btn btn-sm btn-outline-secondary">
+                                            <i class="bi bi-clock-history"></i> 이력
+                                        </a>
+                                        <a th:href="@{/versions/new(sourceId=${src.id})}"
+                                           class="btn btn-sm btn-outline-success"
+                                           >
+                                            <i class="bi bi-plus-circle"></i> 버전 생성
+                                        </a>
+                                        <a th:href="@{/diff(sourceId=${src.id})}"
+                                           class="btn btn-sm btn-outline-info">
+                                            <i class="bi bi-file-diff"></i> Diff
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>
